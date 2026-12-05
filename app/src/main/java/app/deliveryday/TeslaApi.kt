@@ -8,7 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
-import org.json.JSONTokener
+import org.json.JSONException
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -126,33 +126,17 @@ class TeslaApi(private val store: Store, private val http: OkHttpClient = OkHttp
         http.newBuilder().callTimeout(5, TimeUnit.SECONDS).followRedirects(false).build()
     }
 
-    /** true/false when Tesla answers, null when the answer is unknown (network error, expired token...). */
     private fun hasPartsCatalog(vin: String): Boolean? {
-        val token = store.accessToken ?: return null
-        val url = "https://epcapi.tesla.com/api/catalogs/categories".toHttpUrl().newBuilder()
-            .addQueryParameter("VIN", vin)
+        val url = "https://epcapi.tesla.com/api/catalogs".toHttpUrl().newBuilder()
+            .addQueryParameter("vin", vin)
             .build()
-        val request = Request.Builder().url(url)
-            .header("Accept", "application/json")
-            .header("Accept-Language", Locale.getDefault().toLanguageTag())
-            .header("Authorization", "Bearer $token")
-            .build()
+        val request = Request.Builder().url(url).header("Accept", "application/json").build()
         return try {
             catalogHttp.newCall(request).execute().use { response ->
-                if (response.code == 404) return false
-                if (!response.isSuccessful) return null
-                val categories = when (val json = JSONTokener(response.body.string()).nextValue()) {
-                    is JSONArray -> json
-                    is JSONObject -> json.optJSONArray("categories")
-                    else -> null
-                }
-                categories != null && (0 until categories.length()).any {
-                    categories.optJSONObject(it)?.length()?.let { fields -> fields > 0 } == true
-                }
+                if (!response.isSuccessful && response.code != 400) return null
+                parsePartsCatalogAvailability(response.code, response.body.string())
             }
         } catch (_: IOException) {
-            null
-        } catch (_: org.json.JSONException) {
             null
         }
     }
@@ -187,15 +171,15 @@ class TeslaApi(private val store: Store, private val http: OkHttpClient = OkHttp
             }
             // The language is recorded so that a language switch is not mistaken for changes.
             val entry = JSONObject().put("order", order).put("tasks", tasks).put("lang", lang)
-            val vin = order.optString("vin").takeIf { it.isNotBlank() && it != "null" }
-            val previousEntry = previous?.optJSONObject(rn)
-            val sameVin = previousEntry?.optJSONObject("order")?.optString("vin") == vin
-            val previousCatalog = if (sameVin && previousEntry?.has("partsCatalogAvailable") == true) {
-                previousEntry.optBoolean("partsCatalogAvailable")
-            } else null
-            // Once available it stays so; otherwise it is checked again, keeping the last known answer on failure.
-            val catalog = if (vin == null) null else if (previousCatalog == true) true else hasPartsCatalog(vin) ?: previousCatalog
-            if (catalog != null) entry.put("partsCatalogAvailable", catalog)
+            val vin = order.optString("vin").takeIf { it.matches(Regex("[A-HJ-NPR-Z0-9]{17}")) }
+            if (vin != null) {
+                val oldEntry = previous?.optJSONObject(rn)
+                val lastKnown = oldEntry
+                    ?.takeIf { it.optJSONObject("order")?.optString("vin") == vin }
+                    ?.opt("partsCatalogLookupAvailable") as? Boolean
+                val available = if (lastKnown == true) true else hasPartsCatalog(vin) ?: lastKnown
+                if (available != null) entry.put("partsCatalogLookupAvailable", available)
+            }
             out.put(rn, entry)
         }
         return out
@@ -207,5 +191,20 @@ class TeslaApi(private val store: Store, private val http: OkHttpClient = OkHttp
             is JSONObject -> { o.remove("strings"); o.keys().forEach { dropStrings(o.opt(it)) } }
             is JSONArray -> for (i in 0 until o.length()) dropStrings(o.opt(i))
         }
+    }
+}
+
+internal fun parsePartsCatalogAvailability(status: Int, body: String): Boolean? {
+    val json = try {
+        JSONObject(body)
+    } catch (_: JSONException) {
+        return null
+    }
+    val success = json.opt("success") as? Boolean
+    return when {
+        status in 200..299 && success == true -> true
+        (status in 200..299 || status == 400) && success == false &&
+            json.optString("message") == "Catalog not available for this VIN" -> false
+        else -> null
     }
 }

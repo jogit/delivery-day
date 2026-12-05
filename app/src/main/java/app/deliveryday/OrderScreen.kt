@@ -1,5 +1,12 @@
 package app.deliveryday
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
+import android.os.PersistableBundle
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -146,9 +153,27 @@ private fun Hero(o: OrderInfo) {
             o.vin?.let { stringResource(R.string.vin_value, it) } ?: stringResource(R.string.vin_pending),
             color = if (o.vin != null) TeslaColors.Text else TeslaColors.Muted, fontSize = 13.sp,
         )
-        if (o.vin != null && o.partsCatalogAvailable != null) {
-            if (o.partsCatalogAvailable) Chip(stringResource(R.string.parts_catalog_available), TeslaColors.Green)
-            else Chip(stringResource(R.string.parts_catalog_unavailable), TeslaColors.Muted)
+        when (o.partsCatalogAvailable) {
+            true -> Chip(stringResource(R.string.parts_catalog_available), TeslaColors.Green)
+            false -> Chip(stringResource(R.string.parts_catalog_unavailable), TeslaColors.Muted)
+            null -> Unit
+        }
+        TextButton(onClick = {
+            try {
+                o.vin?.let { vin ->
+                    val clip = ClipData.newPlainText("VIN", vin)
+                    clip.description.extras = PersistableBundle().apply {
+                        putBoolean("android.content.extra.IS_SENSITIVE", true)
+                    }
+                    ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                    Toast.makeText(ctx, R.string.parts_catalog_paste_vin, Toast.LENGTH_SHORT).show()
+                }
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://parts.tesla.com/")))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(ctx, R.string.parts_catalog_open_failed, Toast.LENGTH_SHORT).show()
+            }
+        }) {
+            Text(stringResource(if (o.vin == null) R.string.parts_catalog_open else R.string.parts_catalog_copy_and_open))
         }
     }
 }

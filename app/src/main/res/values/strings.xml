@@ -61,8 +61,14 @@
     <!-- Car -->
     <string name="vin_value">VIN %1$s</string>
     <string name="vin_pending">VIN not assigned yet</string>
+    <string name="parts_catalog_open">Open Tesla parts catalog</string>
+    <string name="w_catalog_available">Parts ✓</string>
+    <string name="w_catalog_pending">Parts pending</string>
+    <string name="parts_catalog_copy_and_open">Copy VIN and open parts catalog</string>
+    <string name="parts_catalog_paste_vin">VIN copied. Paste it into the Tesla search field.</string>
     <string name="parts_catalog_available">Tesla parts catalog available</string>
     <string name="parts_catalog_unavailable">Tesla parts catalog not available yet</string>
+    <string name="parts_catalog_open_failed">Couldn’t open the Tesla parts catalog.</string>
 
     <!-- Delivery -->
     <string name="section_delivery">Delivery</string>

@@ -61,8 +61,14 @@
     <!-- Voiture -->
     <string name="vin_value">VIN %1$s</string>
     <string name="vin_pending">VIN pas encore attribué</string>
+    <string name="parts_catalog_open">Ouvrir le catalogue de pièces Tesla</string>
+    <string name="w_catalog_available">Pièces ✓</string>
+    <string name="w_catalog_pending">Pièces en attente</string>
+    <string name="parts_catalog_copy_and_open">Copier le VIN et ouvrir le catalogue</string>
+    <string name="parts_catalog_paste_vin">VIN copié. Colle-le dans le champ de recherche Tesla.</string>
     <string name="parts_catalog_available">Catalogue de pièces Tesla disponible</string>
     <string name="parts_catalog_unavailable">Catalogue de pièces Tesla pas encore disponible</string>
+    <string name="parts_catalog_open_failed">Impossible d’ouvrir le catalogue de pièces Tesla.</string>
 
     <!-- Livraison -->
     <string name="section_delivery">Livraison</string>

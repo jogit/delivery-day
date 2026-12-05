@@ -114,6 +114,19 @@ class OrderWidget : AppWidgetProvider() {
             // The order still to come first (a friend may have several).
             val orders = Orders.parse(store.snapshot)
             val o = orders.firstOrNull { !it.delivered } ?: orders.firstOrNull()
+            val catalogAvailable = o?.partsCatalogAvailable
+            if (!small) {
+                v.setViewVisibility(R.id.w_parts_catalog, if (catalogAvailable == null) View.GONE else View.VISIBLE)
+                if (catalogAvailable != null) {
+                    v.setTextViewText(R.id.w_parts_catalog, ctx.getString(
+                        if (catalogAvailable) R.string.w_catalog_available else R.string.w_catalog_pending,
+                    ))
+                    v.setTextColor(R.id.w_parts_catalog, ctx.getColor(if (catalogAvailable) R.color.green else R.color.muted))
+                    v.setContentDescription(R.id.w_parts_catalog, ctx.getString(
+                        if (catalogAvailable) R.string.parts_catalog_available else R.string.parts_catalog_unavailable,
+                    ))
+                }
+            }
             val today = LocalDate.now()
             if (!small) v.setTextViewText(R.id.w_updated, if (refreshing) ctx.getString(R.string.refreshing) else Fmt.updated(ctx, store.lastCheck, today))
 
@@ -149,6 +162,7 @@ class OrderWidget : AppWidgetProvider() {
                 fun countdownText(text: String) {
                     v.setTextViewText(R.id.w_countdown, text)
                     v.setViewVisibility(R.id.w_countdown, if (text.isEmpty()) View.GONE else View.VISIBLE)
+                    v.setViewVisibility(R.id.w_countdown_row, if (text.isEmpty() && catalogAvailable == null) View.GONE else View.VISIBLE)
                 }
                 if (o.delivered) {
                     v.setTextViewText(R.id.w_window, ctx.getString(R.string.w_delivered))

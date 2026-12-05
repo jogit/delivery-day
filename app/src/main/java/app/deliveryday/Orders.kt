@@ -140,7 +140,7 @@ object Orders {
                 finalPaymentDone = pay.optBoolean("complete"),
                 delivered = task("deliveryAcceptance").optBoolean("complete") || order.optString("orderStatus") == "DELIVERED",
                 tasks = tasks,
-                partsCatalogAvailable = if (o.has("partsCatalogAvailable")) o.optBoolean("partsCatalogAvailable") else null,
+                partsCatalogAvailable = o.opt("partsCatalogLookupAvailable") as? Boolean,
             )
         }.toList()
     }

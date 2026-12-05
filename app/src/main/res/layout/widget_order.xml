@@ -27,8 +27,15 @@
         android:layout_marginTop="2dp"
         android:textColor="@color/text" android:textSize="24sp" android:textStyle="bold" android:maxLines="2" />
 
-    <TextView android:id="@+id/w_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="@color/amber" android:textSize="17sp" android:maxLines="1" />
+    <LinearLayout android:id="@+id/w_countdown_row"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical|end">
+        <TextView android:id="@+id/w_countdown" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:textColor="@color/amber"
+            android:textSize="17sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/w_parts_catalog" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:textSize="11sp" android:maxLines="1" android:visibility="gone" />
+    </LinearLayout>
 
     <TextView android:id="@+id/w_news" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:paddingStart="12dp" android:paddingEnd="12dp"
