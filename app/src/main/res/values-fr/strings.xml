@@ -62,6 +62,7 @@
     <string name="vin_value">VIN %1$s</string>
     <string name="vin_pending">VIN pas encore attribué</string>
     <string name="parts_catalog_available">Catalogue de pièces Tesla disponible</string>
+    <string name="parts_catalog_unavailable">Catalogue de pièces Tesla pas encore disponible</string>
 
     <!-- Livraison -->
     <string name="section_delivery">Livraison</string>

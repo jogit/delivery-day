@@ -126,8 +126,9 @@ class TeslaApi(private val store: Store, private val http: OkHttpClient = OkHttp
         http.newBuilder().callTimeout(5, TimeUnit.SECONDS).followRedirects(false).build()
     }
 
-    private fun hasPartsCatalog(vin: String): Boolean {
-        val token = store.accessToken ?: return false
+    /** true/false when Tesla answers, null when the answer is unknown (network error, expired token...). */
+    private fun hasPartsCatalog(vin: String): Boolean? {
+        val token = store.accessToken ?: return null
         val url = "https://epcapi.tesla.com/api/catalogs/categories".toHttpUrl().newBuilder()
             .addQueryParameter("VIN", vin)
             .build()
@@ -138,7 +139,8 @@ class TeslaApi(private val store: Store, private val http: OkHttpClient = OkHttp
             .build()
         return try {
             catalogHttp.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return false
+                if (response.code == 404) return false
+                if (!response.isSuccessful) return null
                 val categories = when (val json = JSONTokener(response.body.string()).nextValue()) {
                     is JSONArray -> json
                     is JSONObject -> json.optJSONArray("categories")
@@ -149,9 +151,9 @@ class TeslaApi(private val store: Store, private val http: OkHttpClient = OkHttp
                 }
             }
         } catch (_: IOException) {
-            false
+            null
         } catch (_: org.json.JSONException) {
-            false
+            null
         }
     }
 
@@ -187,11 +189,13 @@ class TeslaApi(private val store: Store, private val http: OkHttpClient = OkHttp
             val entry = JSONObject().put("order", order).put("tasks", tasks).put("lang", lang)
             val vin = order.optString("vin").takeIf { it.isNotBlank() && it != "null" }
             val previousEntry = previous?.optJSONObject(rn)
-            val catalogConfirmed = previousEntry?.optBoolean("partsCatalogAvailable") == true &&
-                previousEntry.optJSONObject("order")?.optString("vin") == vin
-            if (vin != null && (catalogConfirmed || hasPartsCatalog(vin))) {
-                entry.put("partsCatalogAvailable", true)
-            }
+            val sameVin = previousEntry?.optJSONObject("order")?.optString("vin") == vin
+            val previousCatalog = if (sameVin && previousEntry?.has("partsCatalogAvailable") == true) {
+                previousEntry.optBoolean("partsCatalogAvailable")
+            } else null
+            // Once available it stays so; otherwise it is checked again, keeping the last known answer on failure.
+            val catalog = if (vin == null) null else if (previousCatalog == true) true else hasPartsCatalog(vin) ?: previousCatalog
+            if (catalog != null) entry.put("partsCatalogAvailable", catalog)
             out.put(rn, entry)
         }
         return out
