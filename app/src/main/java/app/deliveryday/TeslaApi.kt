@@ -8,9 +8,12 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
+import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 class AuthExpired : Exception("Tesla session expired")
 
@@ -119,6 +122,39 @@ class TeslaApi(private val store: Store, private val http: OkHttpClient = OkHttp
         }
     }
 
+    private val catalogHttp by lazy {
+        http.newBuilder().callTimeout(5, TimeUnit.SECONDS).followRedirects(false).build()
+    }
+
+    private fun hasPartsCatalog(vin: String): Boolean {
+        val token = store.accessToken ?: return false
+        val url = "https://epcapi.tesla.com/api/catalogs/categories".toHttpUrl().newBuilder()
+            .addQueryParameter("VIN", vin)
+            .build()
+        val request = Request.Builder().url(url)
+            .header("Accept", "application/json")
+            .header("Accept-Language", Locale.getDefault().toLanguageTag())
+            .header("Authorization", "Bearer $token")
+            .build()
+        return try {
+            catalogHttp.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return false
+                val categories = when (val json = JSONTokener(response.body.string()).nextValue()) {
+                    is JSONArray -> json
+                    is JSONObject -> json.optJSONArray("categories")
+                    else -> null
+                }
+                categories != null && (0 until categories.length()).any {
+                    categories.optJSONObject(it)?.length()?.let { fields -> fields > 0 } == true
+                }
+            }
+        } catch (_: IOException) {
+            false
+        } catch (_: org.json.JSONException) {
+            false
+        }
+    }
+
     /** Returns { referenceNumber: { order: {...}, tasks: {...} } } for all orders. */
     fun fetchOrders(): JSONObject {
         val list = get("https://owner-api.teslamotors.com/api/1/users/orders").optJSONArray("response")
@@ -148,7 +184,15 @@ class TeslaApi(private val store: Store, private val http: OkHttpClient = OkHttp
                 previous?.optJSONObject(rn)?.optJSONObject("tasks") ?: JSONObject()
             }
             // The language is recorded so that a language switch is not mistaken for changes.
-            out.put(rn, JSONObject().put("order", order).put("tasks", tasks).put("lang", lang))
+            val entry = JSONObject().put("order", order).put("tasks", tasks).put("lang", lang)
+            val vin = order.optString("vin").takeIf { it.isNotBlank() && it != "null" }
+            val previousEntry = previous?.optJSONObject(rn)
+            val catalogConfirmed = previousEntry?.optBoolean("partsCatalogAvailable") == true &&
+                previousEntry.optJSONObject("order")?.optString("vin") == vin
+            if (vin != null && (catalogConfirmed || hasPartsCatalog(vin))) {
+                entry.put("partsCatalogAvailable", true)
+            }
+            out.put(rn, entry)
         }
         return out
     }

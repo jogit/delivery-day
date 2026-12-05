@@ -61,6 +61,7 @@
     <!-- Car -->
     <string name="vin_value">VIN %1$s</string>
     <string name="vin_pending">VIN not assigned yet</string>
+    <string name="parts_catalog_available">Tesla parts catalog available</string>
 
     <!-- Delivery -->
     <string name="section_delivery">Delivery</string>

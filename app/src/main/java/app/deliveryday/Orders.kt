@@ -54,6 +54,7 @@ data class OrderInfo(
     val finalPaymentDone: Boolean,
     val delivered: Boolean,
     val tasks: List<TaskInfo>,
+    val partsCatalogAvailable: Boolean = false,
 ) {
     val paintColor: Color? get() = paintCode?.let { Orders.paintColors[it] }
 }
@@ -139,6 +140,7 @@ object Orders {
                 finalPaymentDone = pay.optBoolean("complete"),
                 delivered = task("deliveryAcceptance").optBoolean("complete") || order.optString("orderStatus") == "DELIVERED",
                 tasks = tasks,
+                partsCatalogAvailable = o.optBoolean("partsCatalogAvailable"),
             )
         }.toList()
     }

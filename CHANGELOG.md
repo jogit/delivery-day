@@ -2,6 +2,10 @@
 
 The section of the tagged version is used as the release notes (see `RELEASING.md`).
 
+## 0.0.12
+
+- Show a "Tesla parts catalog available" badge on the car once Tesla's parts catalog responds for its VIN.
+
 ## 0.0.11
 
 - Fix overlapping "Earliest" and "Latest" labels on the delivery timeline when the delivery window is narrow.

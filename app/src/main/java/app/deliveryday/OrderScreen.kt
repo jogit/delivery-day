@@ -146,6 +146,9 @@ private fun Hero(o: OrderInfo) {
             o.vin?.let { stringResource(R.string.vin_value, it) } ?: stringResource(R.string.vin_pending),
             color = if (o.vin != null) TeslaColors.Text else TeslaColors.Muted, fontSize = 13.sp,
         )
+        if (o.vin != null && o.partsCatalogAvailable) {
+            Chip(stringResource(R.string.parts_catalog_available), TeslaColors.Green)
+        }
     }
 }
 
