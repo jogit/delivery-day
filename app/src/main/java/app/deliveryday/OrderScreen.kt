@@ -190,7 +190,9 @@ private fun Chip(text: String, color: Color) {
 private fun DeliveryCard(o: OrderInfo, today: LocalDate) {
     val ctx = LocalContext.current
     Section(stringResource(R.string.section_delivery)) {
-        if (o.windowStart != null && o.windowEnd != null) {
+        if (o.appointmentText != null) {
+            Text(o.appointmentText, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = TeslaColors.Text)
+        } else if (o.windowStart != null && o.windowEnd != null) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(Fmt.dayMonth(o.windowStart), fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = TeslaColors.Text)
                 Text("  →  ", fontSize = 20.sp, color = TeslaColors.Muted)
@@ -214,11 +216,10 @@ private fun DeliveryCard(o: OrderInfo, today: LocalDate) {
         HorizontalDivider(color = TeslaColors.Line)
         o.deliveryPlace?.let { InfoRow(stringResource(R.string.label_place), it) }
         Labels.deliveryType(ctx, o.deliveryTypeCode)?.let { InfoRow(stringResource(R.string.label_method), it) }
-        InfoRow(stringResource(R.string.label_appointment), when {
-            o.appointmentText != null -> o.appointmentText
-            o.appointment -> stringResource(R.string.appointment_set_details)
-            else -> stringResource(R.string.appointment_later)
-        })
+        if (o.appointmentText == null) {
+            InfoRow(stringResource(R.string.label_appointment),
+                stringResource(if (o.appointment) R.string.appointment_set_details else R.string.appointment_later))
+        }
     }
 }
 

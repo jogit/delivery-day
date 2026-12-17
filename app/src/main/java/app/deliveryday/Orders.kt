@@ -120,7 +120,7 @@ object Orders {
                 deliveryPlace = s(sched, "deliveryAddressTitle"),
                 deliveryTypeCode = s(sched, "deliveryType"),
                 appointment = sched.optBoolean("isValidAppointment"),
-                appointmentText = appointmentText(sched),
+                appointmentText = appointmentText(sched)?.trim()?.takeIf { it.isNotEmpty() && it != window?.trim() },
                 amountDue = pay.optDouble("amountDue").takeIf { !it.isNaN() && it > 0 },
                 currency = pay.optJSONObject("currencyFormat")?.optString("currencyCode")?.takeIf { it.length == 3 } ?: "EUR",
                 tradeIn = task("tradeIn").optString("tradeInIntent") == "Yes",

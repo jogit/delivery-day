@@ -67,7 +67,7 @@ class OrderWidget : AppWidgetProvider() {
 
         /** "At least 12 more days", "Appointment: …"; empty without a delivery window. */
         private fun countdown(ctx: Context, o: OrderInfo, today: LocalDate): String {
-            if (o.appointment) return o.appointmentText?.let { ctx.getString(R.string.w_appointment, it) } ?: ctx.getString(R.string.w_appointment_set)
+            if (o.appointment) return ctx.getString(R.string.w_appointment_set)
             if (o.windowStart == null || o.windowEnd == null) return ""
             val toStart = ChronoUnit.DAYS.between(today, o.windowStart).toInt()
             val toEnd = ChronoUnit.DAYS.between(today, o.windowEnd).toInt()
@@ -149,6 +149,7 @@ class OrderWidget : AppWidgetProvider() {
             } else if (small) {
                 v.setTextViewText(R.id.w_window, when {
                     o.delivered -> ctx.getString(R.string.w_delivered)
+                    o.appointmentText != null -> o.appointmentText
                     o.windowStart != null && o.windowEnd != null -> "${Fmt.dayMonth(o.windowStart)} → ${Fmt.dayMonth(o.windowEnd)}"
                     else -> o.window ?: ctx.getString(R.string.w_no_window)
                 })
@@ -166,6 +167,9 @@ class OrderWidget : AppWidgetProvider() {
                 }
                 if (o.delivered) {
                     v.setTextViewText(R.id.w_window, ctx.getString(R.string.w_delivered))
+                    countdownText("")
+                } else if (o.appointmentText != null) {
+                    v.setTextViewText(R.id.w_window, o.appointmentText)
                     countdownText("")
                 } else if (o.windowStart != null && o.windowEnd != null) {
                     v.setTextViewText(R.id.w_window, ctx.getString(R.string.w_between, Fmt.dayMonth(o.windowStart), Fmt.dayMonth(o.windowEnd)))

@@ -2,6 +2,10 @@
 
 The section of the tagged version is used as the release notes (see `RELEASING.md`).
 
+## 0.0.15
+
+- Show the confirmed delivery appointment instead of the estimated delivery window on the order screen and both home screen widgets. Hide the estimate countdown and timeline once appointment details are available.
+
 ## 0.0.14
 
 - Check parts catalog availability automatically using Tesla’s VIN lookup. The check sends the VIN directly to Tesla without an account token. Copy the VIN when opening the public catalog so it can be pasted into Tesla’s search field.

@@ -44,6 +44,17 @@ fun snapshot(
 private fun d(y: Int, m: Int, day: Int) = LocalDate.of(y, m, day)
 
 class WindowParsingTest {
+    @Test fun `confirmed appointment alongside estimate has no trailing blank lines`() {
+        val raw = JSONObject(snapshot(window = "10 Décembre - 18 Décembre", appointment = true))
+        val card = raw.getJSONObject(REF).getJSONObject("tasks").getJSONObject("tasks")
+            .getJSONObject("scheduling").getJSONObject("card")
+        val date = "Mardi 15 Décembre à 10:30"
+        card.put("messageBody", "$date\n\n")
+        val order = Orders.parse(raw.toString(), d(2026, 12, 1)).single()
+        assertEquals(date, order.appointmentText)
+        assertEquals(d(2026, 12, 10), order.windowStart)
+    }
+
     private val oct8 = d(2026, 10, 8)
     private val expected = d(2026, 12, 10) to d(2027, 2, 18)
 
